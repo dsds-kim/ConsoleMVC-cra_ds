@@ -37,26 +37,34 @@ View       → Model  (View가 Model 데이터를 읽어 출력)
 Model      ← (외부 의존성 없음)
 ```
 
-### 예상 디렉터리 구조
+### 디렉터리 구조 (ConsoleMVC/ 하위)
 
 ```
 ConsoleMVC/
-├── Model/          # 데이터 구조, 비즈니스 로직, 도메인 객체
-├── View/           # 콘솔 출력 렌더링 (std::cout 기반)
-├── Controller/     # 사용자 입력 처리, 애플리케이션 흐름 제어
-└── main.cpp        # 진입점 - Controller 생성 및 실행 루프 시작
+├── main.cpp                        # 진입점: repo/view/controller 생성 후 run()
+├── Model/
+│   ├── Sample.h                    # 도메인 구조체 + SampleType/SampleStatus enum
+│   ├── SampleRepository.h/.cpp     # 인메모리 CRUD 저장소
+├── View/
+│   ├── IView.h                     # 추상 인터페이스 (showMainMenu/showMessage/showError)
+│   └── SampleView.h/.cpp           # 콘솔 출력 전담 (std::cout + std::format)
+└── Controller/
+    ├── IController.h               # 추상 인터페이스 (run())
+    └── SampleController.h/.cpp     # 메인 루프, 입력 파싱, Model/View 조율
 ```
 
 ### 핵심 설계 결정
 
-- **Model**: 순수 데이터 + 로직, I/O 없음, STL 컨테이너(`std::vector`, `std::map` 등) 사용
-- **View**: `std::cout`으로만 출력, 입력 받지 않음, Model 참조(또는 복사본)를 받아 렌더링
-- **Controller**: `std::cin`으로 입력 수신, Model을 변경하고 View 호출, 메인 루프 소유
-- C++20 기능 적극 활용 (범위 기반 알고리즘, `std::format`, structured bindings 등)
+- **Model**: 순수 데이터(`Sample` struct) + CRUD 로직(`SampleRepository`), I/O 없음
+- **View**: `std::cout`/`std::format` 출력만, 입력(`std::cin`) 사용 금지, Model 데이터를 인자로 받아 렌더링
+- **Controller**: `std::cin` 입력 수신, Model 변경 후 View 호출, 메인 루프 소유
+- `SampleController::readInt()` / `readLine()`: 입력 헬퍼는 Controller 내부에 유지 (View로 이동하지 않는다)
+- `main.cpp`에서 `SetConsoleOutputCP(CP_UTF8)` 호출로 한글 콘솔 출력 처리
 
-### PoC 범위
+### 확장 방법
 
-이 프로젝트는 프레임워크 검증용 PoC이므로 다음에 집중한다:
-- MVC 레이어 간 인터페이스 설계 (추상 기반 클래스 또는 컨셉)
-- 메뉴 기반 Console UI 구동 패턴
-- CRUD 흐름이 MVC를 통해 어떻게 흐르는지 검증
+새 도메인 추가 시 같은 패턴 반복:
+1. `Model/Foo.h` + `Model/FooRepository.h/.cpp`
+2. `View/FooView.h/.cpp` (`IView` 상속)
+3. `Controller/FooController.h/.cpp` (`IController` 상속)
+4. `main.cpp`에서 연결
